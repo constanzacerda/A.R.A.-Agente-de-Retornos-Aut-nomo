@@ -4,10 +4,18 @@
 El proceso de devoluciones en TechStore presenta un cuello de botella significativo debido a la revisión manual de cada caso. Los agentes de atención al cliente invierten demasiado tiempo cruzando datos de pedidos, validando políticas de devolución y aprobando reembolsos, lo que genera demoras en la respuesta al cliente y altos costos operativos. A.R.A. (Agente de Retornos Autónomo) resuelve este problema automatizando el triage y la resolución de devoluciones mediante un agente de Inteligencia Artificial capaz de razonar, consultar bases de datos y ejecutar acciones (como generar etiquetas o reembolsos) basándose en las políticas de la empresa.
 
 
-## 🏗️ Arquitectura
-El sistema está orquestado con LangChain y utiliza Gemini Flash como motor de razonamiento. Cuenta con memoria a corto y largo plazo, además de recuperación de contexto semántico (RAG) para buscar jurisprudencia en casos similares.
+
+
+## 🏗️ Arquitectura y Tecnologías
+El sistema está orquestado con **LangChain** y utiliza **Google Gemini Flash** como motor de razonamiento. Cuenta con un sistema híbrido de validación determinística (reglas de negocio) y procesamiento de lenguaje natural.
+
+*   **Frontend:** Streamlit (Interfaz de usuario)
+*   **Backend / Orquestación:** Python, LangChain, Pytest (E2E)
+*   **Memoria Persistente (CRM):** SQLite (Datos de clientes y pedidos)
+*   **Memoria Semántica (RAG):** ChromaDB + Sentence-Transformers (`all-MiniLM-L6-v2`) para búsqueda de políticas en local.
 
 👉 [Ver Diagrama de Orquestación (Mermaid)](docs/diagrama_orquestacion.md)
+
 
 
 
