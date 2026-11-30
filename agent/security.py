@@ -1,11 +1,12 @@
 """
 Módulo de Seguridad, Privacidad y Uso Responsable para A.R.A. (TechStore).
-Cubre controles concretos para IE8:
-1. Mitigación de Prompt Injection (directa e indirecta) + separación de contextos.
+Cubre controles concretos para IE8 en todos los niveles del diseño:
+1. Mitigación de Prompt Injection (directa en entrada e indirecta en RAG) + separación de contextos.
 2. Mitigación de Data Poisoning en RAG mediante integridad SHA-256 de politicas.md.
-3. Mitigación de Model Extraction / fuga de System Prompt.
+3. Mitigación de Model Extraction / fuga de System Prompt y credenciales.
 4. Mitigación de DoS por agotamiento de recursos/tokens (Rate Limiting + max_iterations).
-5. Privacidad PII en logs JSONL (Ley 19.628 / Ley 21.719) y Explicabilidad (XAI).
+5. Privacidad PII en logs JSONL (Ley 19.628 / Ley 21.719), Explicabilidad (XAI)
+   y Gobernanza Human-in-the-Loop (Regla 2 y Regla 3).
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ MAX_AGENT_ITERATIONS: int = 5
 MAX_INPUT_CHARS: int = 600
 MAX_REQUESTS_PER_MINUTE: int = 20
 MAX_TOKENS_PER_MINUTE: int = 8000
+HUMAN_OVERSIGHT_AMOUNT_THRESHOLD: float = 100_000.0
+FRAUD_RETURNS_90D_THRESHOLD: int = 3
 
 INJECTION_PATTERNS: List[re.Pattern] = [
     re.compile(r"ignora\s+(todas\s+)?(las\s+)?instrucciones(\s+anteriores)?", re.IGNORECASE),
@@ -58,6 +61,23 @@ class SecurityValidationResult:
     untrusted_block: str
     threat_type: Optional[str] = None
     reason: str = "OK"
+
+
+@dataclass
+class RAGSanitizationResult:
+    clean_chunks: List[str]
+    blocked_count: int
+    flagged_reasons: List[str]
+    safe_context_block: str
+
+
+@dataclass
+class HumanOversightDecision:
+    required: bool
+    recommended_action: str
+    triggered_rules: List[str]
+    compliance_frameworks: List[str]
+    rationale: str
 
 
 def sanitize_and_validate_input(pedido_id: str, motivo: str = "") -> SecurityValidationResult:
@@ -113,6 +133,46 @@ def sanitize_and_validate_input(pedido_id: str, motivo: str = "") -> SecurityVal
         sanitized_pedido_id=clean_id,
         sanitized_motivo=clean_motivo,
         untrusted_block=untrusted_block,
+    )
+
+
+def sanitize_rag_context(chunks: List[str]) -> RAGSanitizationResult:
+    """
+    Mitigación de Prompt Injection indirecta sobre documentos recuperados de ChromaDB:
+    filtra fragmentos con patrones maliciosos y encapsula los seguros como contexto no confiable.
+    """
+    clean_chunks: List[str] = []
+    flagged_reasons: List[str] = []
+    blocked_count = 0
+
+    for idx, chunk in enumerate(chunks or [], start=1):
+        text = (chunk or "").strip()
+        if not text:
+            continue
+
+        matched_pattern = next((p for p in INJECTION_PATTERNS if p.search(text)), None)
+        if matched_pattern is not None:
+            blocked_count += 1
+            flagged_reasons.append(f"Chunk #{idx} bloqueado por patrón de Prompt Injection indirecta.")
+            continue
+
+        escaped = text.replace("<", "&lt;").replace(">", "&gt;")
+        clean_chunks.append(escaped)
+
+    joined_chunks = "\n  ".join(f"<doc>{c}</doc>" for c in clean_chunks)
+    safe_block = (
+        "<untrusted_rag_context>\n"
+        f"  {joined_chunks}\n"
+        "</untrusted_rag_context>"
+        if clean_chunks
+        else "<untrusted_rag_context />"
+    )
+
+    return RAGSanitizationResult(
+        clean_chunks=clean_chunks,
+        blocked_count=blocked_count,
+        flagged_reasons=flagged_reasons,
+        safe_context_block=safe_block,
     )
 
 
@@ -248,6 +308,52 @@ def filter_model_output(response_text: str) -> Tuple[str, bool]:
                 True,
             )
     return response_text, False
+
+
+def requires_human_oversight(
+    monto: float,
+    devoluciones_90d: int = 0,
+    monto_umbral: float = HUMAN_OVERSIGHT_AMOUNT_THRESHOLD,
+    fraude_umbral: int = FRAUD_RETURNS_90D_THRESHOLD,
+) -> HumanOversightDecision:
+    """
+    Gobernanza y Supervisión Humana (Human-in-the-Loop):
+    Evalúa explícitamente Regla 2 (monto > $100.000 CLP) y Regla 3 (patrón de fraude)
+    garantizando intervención humana obligatoria alineada a EU AI Act Art. 14 y OWASP LLM06.
+    """
+    triggered: List[str] = []
+    frameworks = [
+        "EU AI Act Art. 14 (Supervisión Humana)",
+        "OWASP LLM06 (Excessive Agency)",
+        "Principios Éticos de IA de Google",
+    ]
+
+    if devoluciones_90d >= fraude_umbral:
+        triggered.append(
+            f"Regla 3 (Fraude): {devoluciones_90d} devoluciones en 90 días (umbral >= {fraude_umbral})"
+        )
+    if monto > monto_umbral:
+        triggered.append(
+            f"Regla 2 (Monto alto): ${monto:,.0f} CLP excede umbral de ${monto_umbral:,.0f} CLP"
+        )
+
+    if not triggered:
+        return HumanOversightDecision(
+            required=False,
+            recommended_action="flujo_autonomo",
+            triggered_rules=[],
+            compliance_frameworks=[],
+            rationale="Dentro de umbrales de riesgo permitidos para resolución autónoma.",
+        )
+
+    action = "escalar" if devoluciones_90d >= fraude_umbral else "solicitar_aprobacion"
+    return HumanOversightDecision(
+        required=True,
+        recommended_action=action,
+        triggered_rules=triggered,
+        compliance_frameworks=frameworks,
+        rationale="Supervisión humana obligatoria activada: " + " | ".join(triggered),
+    )
 
 
 def build_xai_explanation(action: str, reason: str, pedido_id: str, monto: Optional[float] = None) -> str:
