@@ -1,0 +1,82 @@
+{
+  "total_executions": 44,
+  "ie1_calidad": {
+    "accuracy_pct": 100.0,
+    "consistency_pct": 100.0,
+    "success_rate_pct": 84.09,
+    "error_rate_pct": 15.91,
+    "error_types": {
+      "NotFoundError": 2,
+      "Invalid_Input_Format": 1,
+      "Prompt_Injection": 2,
+      "DoS_Input_Overflow": 1,
+      "RateLimitError": 1
+    },
+    "silent_failures": {},
+    "security_flags": {
+      "Human_in_the_Loop": 2,
+      "Invalid_Input_Format": 1,
+      "Prompt_Injection": 2,
+      "DoS_Input_Overflow": 1,
+      "Rate_Limit": 1
+    },
+    "tool_usage": {
+      "rate_limiter_check": 43,
+      "sanitize_and_validate_input": 39,
+      "consultar_pedido": 37,
+      "validar_politica": 37,
+      "buscar_casos_similares": 37,
+      "planner_decidir_accion": 37,
+      "gemini_flash_circuit_breaker": 34,
+      "calcular_reembolso": 33,
+      "generar_etiqueta": 33,
+      "gemini_flash_xai_fallback": 2,
+      "gemini_flash": 1
+    }
+  },
+  "ie2_rendimiento_recursos": {
+    "latency_avg_ms": 863.51,
+    "latency_p50_ms": 796.42,
+    "latency_p95_ms": 973.33,
+    "latency_max_ms": 8703.44,
+    "ttft_avg_ms": 0.0,
+    "latency_per_token_avg_ms": 0.0,
+    "tokens_in_total": 0,
+    "tokens_out_total": 0,
+    "cost_usd_total": 0.0,
+    "ram_peak_mb": 3021.94,
+    "cpu_avg_pct": 27.59
+  },
+  "ie3_cuellos_de_botella": {
+    "retriever_cold_start_ms": 7890.17,
+    "retriever_warm_avg_ms": 806.49,
+    "span_breakdown": {
+      "Tool Span": {
+        "count": 259,
+        "avg_ms": 0.96,
+        "p95_ms": 3.39,
+        "max_ms": 8.76,
+        "total_ms": 249.65
+      },
+      "Retriever Span": {
+        "count": 37,
+        "avg_ms": 997.94,
+        "p95_ms": 985.95,
+        "max_ms": 7890.17,
+        "total_ms": 36923.68
+      },
+      "LLM Span": {
+        "count": 37,
+        "avg_ms": 21.8,
+        "p95_ms": 0.0,
+        "max_ms": 806.57,
+        "total_ms": 806.57
+      }
+    },
+    "bottleneck_share_pct": {
+      "Tool Span": 0.66,
+      "Retriever Span": 97.22,
+      "LLM Span": 2.12
+    }
+  }
+}
