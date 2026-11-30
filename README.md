@@ -54,17 +54,17 @@ En la **Evaluación Parcial N°3**, el sistema incorpora capacidades de nivel pr
 | **IE3** | Examen profundo de logs y eventos para detectar errores y cuellos de botella | Juan Carlos Alvarado | Trazas OpenInference en `logs/ara_traces.jsonl` + Informe Págs. 2–3 |
 | **IE4** | Dashboard visual claro e interactivo con todas las métricas clave | Constanza Cerda | [`dashboard.py`](dashboard.py), [`tests/test_dashboard.py`](tests/test_dashboard.py) |
 | **IE5** | Informe técnico (≤ 5 págs., APA 7ª), bocetos, evidencia de pruebas y `README` reproducible | Ambos (cierre Constanza) | `docs/bocetos/`, `docs/`, `evidence/`, `README.md`, `informe/` |
-| **IE6** | Identificación fundamentada de patrones, anomalías y fallos en silencio | Juan Carlos Alvarado | Pestaña de anomalías en `dashboard.py` + defensa oral (Min 0–5) |
+| **IE6** | Identificación fundamentada de patrones, anomalías y fallos en silencio | Juan Carlos Alvarado | Pestaña de anomalías en `dashboard.py` + análisis en Informe Pág. 3 |
 | **IE7** | Rediseño y propuestas de escalabilidad (Redis, Docker/K8s, Caching) y sostenibilidad (*Green AI*) | Constanza Cerda | [`docs/escalabilidad_y_sostenibilidad.md`](docs/escalabilidad_y_sostenibilidad.md) + Simulador IE7 en `dashboard.py` |
 | **IE8** | Protocolos robustos de seguridad, privacidad, ética y gobernanza en producción | Constanza Cerda | [`agent/security.py`](agent/security.py), [`tests/test_security.py`](tests/test_security.py), [`docs/seguridad_y_gobernanza.md`](docs/seguridad_y_gobernanza.md) |
-| **IE9** | Lenguaje técnico preciso y argumentación respaldada en datos del dashboard | Ambos (50/50) | Presentación oral (10 min exposición + 10 min preguntas) |
+| **IE9** | Lenguaje técnico preciso y argumentación respaldada en evidencias del dashboard | Ambos | Informe técnico (≤ 5 págs.) + documentación auditable en GitHub |
 
 ---
 
 ## 3. Arquitectura, Tecnologías y Bocetos de Diseño
 
 - **Interfaz y Monitoreo:** Streamlit + Plotly (`app.py` para operación, `dashboard.py` para observabilidad y seguridad).
-- **Orquestación y Razonamiento:** Python 3.12, LangChain, Planner determinístico (6 reglas) y Google Gemini Flash.
+- **Orquestación y Razonamiento:** Python 3.12, LangChain, Planner determinístico (6 reglas) y Google Gemini Flash (`gemini-3.8-flash`).
 - **Memoria Persistente (CRM):** SQLite (clientes, pedidos e historial de devoluciones).
 - **Memoria Semántica (RAG Local):** ChromaDB + `Sentence-Transformers` (`all-MiniLM-L6-v2`) protegido por verificación criptográfica SHA-256.
 - **Calidad y Telemetría:** `pytest`, `psutil` y trazas JSONL bajo convenciones semánticas OpenInference.
@@ -113,7 +113,7 @@ A.R.A.-Agente-de-Retornos-Aut-nomo/
 │   │   └── wireframe_dashboard.md
 │   ├── seguridad_y_gobernanza.md         # Especificación IE8 (Defensa en profundidad + Runbook)
 │   ├── escalabilidad_y_sostenibilidad.md # Estrategia IE7 (Redis, Docker/K8s, Caching, Green AI)
-│   ├── alcance.md / reglas.md / tools.md / diagrama_orquestacion.md
+│   └── alcance.md / reglas.md / tools.md / diagrama_orquestacion.md
 ├── evidence/
 │   ├── screenshots/
 │   │   ├── 01_caso_estandar.png
@@ -131,6 +131,7 @@ A.R.A.-Agente-de-Retornos-Aut-nomo/
 │   ├── test_dashboard.py                 # 5 pruebas del motor del dashboard y simulador (IE4/IE7)
 │   ├── test_planner.py / test_tools.py / test_integration.py
 │   └── benchmark_variabilidad.py         # Benchmark automatizado de variabilidad (IE1–IE3)
+├── .env.example                          # Plantilla de variables de entorno (sin credenciales)
 ├── app.py                                # Interfaz operativa del agente A.R.A.
 ├── dashboard.py                          # Dashboard de observabilidad, seguridad y simulador IE7
 ├── requirements.txt                      # Dependencias reproducibles fijadas
@@ -150,7 +151,7 @@ A.R.A.-Agente-de-Retornos-Aut-nomo/
 
 ```powershell
 # 1. Clonar el repositorio en una carpeta local fuera de OneDrive
-git clone https://github.com/juancajk/A.R.A.-Agente-de-Retornos-Aut-nomo.git
+git clone [https://github.com/juancajk/A.R.A.-Agente-de-Retornos-Aut-nomo.git](https://github.com/juancajk/A.R.A.-Agente-de-Retornos-Aut-nomo.git)
 cd A.R.A.-Agente-de-Retornos-Aut-nomo
 
 # 2. Crear y activar el entorno virtual
@@ -160,8 +161,9 @@ python -m venv .venv
 # 3. Instalar dependencias fijadas
 pip install -r requirements.txt
 
-# 4. Crear el archivo .env con tu clave real de Google AI Studio (nunca se sube a Git)
-Set-Content -Path .env -Value "GOOGLE_API_KEY=tu_api_key_real_de_gemini"
+# 4. Crear el archivo .env a partir de la plantilla y agregar tu clave real (nunca se sube a Git)
+Copy-Item .env.example .env
+# Edita .env y reemplaza el valor de GOOGLE_API_KEY con tu clave de Google AI Studio
 
 # 5. Generar datos, poblar SQLite, indexar ChromaDB y verificar integridad SHA-256
 python scripts/generate_mock_data.py
@@ -170,7 +172,7 @@ python -m scripts.index_politicas
 python -c "from agent.security import verify_policies_integrity; print(verify_policies_integrity())"
 ```
 
-*En Linux/macOS, activa el entorno virtual con `source .venv/bin/activate` y crea `.env` con `echo "GOOGLE_API_KEY=tu_api_key" > .env`.*
+*En Linux/macOS, activa el entorno virtual con `source .venv/bin/activate` y copia la plantilla con `cp .env.example .env`.*
 
 ---
 
@@ -219,7 +221,7 @@ Implementada en [`agent/security.py`](agent/security.py) bajo un esquema de **De
 | **Prompt Injection Directa** | `sanitize_and_validate_input()` valida `^PED-\d{3,6}$`, bloquea patrones de evasión/SQLi y aísla la entrada en `<untrusted_user_data>`. | OWASP LLM01 |
 | **Prompt Injection Indirecta (RAG)** | `sanitize_rag_context()` filtra *chunks* maliciosos de ChromaDB y los encapsula en `<untrusted_rag_context>`. | OWASP LLM01 |
 | **Data Poisoning (RAG)** | `register_policies_hash()` y `verify_policies_integrity()` validan la firma SHA-256 de `data/politicas.md` (`data/politicas.sha256`). | OWASP LLM03 |
-| **Model Extraction / Fuga** | `filter_model_output()` redacta cualquier exposición de `SYSTEM_PROMPT`, claves `AIza...` o sentencias SQL en respuestas del LLM. | OWASP LLM07 / LLM10 |
+| **Model Extraction / Fuga** | `filter_model_output()` redacta cualquier exposición de `SYSTEM_PROMPT`, claves API o sentencias SQL en respuestas del LLM. | OWASP LLM07 / LLM10 |
 | **Denial of Service (DoS)** | `MAX_AGENT_ITERATIONS = 5`, `MAX_INPUT_CHARS = 600` y `SessionRateLimiter` (`20 req/min`, `8.000 tokens/min` por sesión). | OWASP LLM04 / LLM10 |
 | **Privacidad PII en Logs** | `sanitize_log_record()` y `mask_pii_in_text()` anonimizan RUT, email, teléfono, nombre y `cliente_id` antes de escribir JSONL. | Ley 19.628 / Ley 21.719 |
 | **Explicabilidad (XAI) y HITL** | `build_xai_explanation()` y `requires_human_oversight()` (Regla 2 > `$100.000` y Regla 3 fraude con prioridad de escalamiento). | EU AI Act Art. 14 / OWASP LLM06 |
@@ -233,7 +235,7 @@ Implementada en [`agent/security.py`](agent/security.py) bajo un esquema de **De
 - **Auditoría de seguridad en vivo:** sello criptográfico SHA-256 de `data/politicas.md`, verificación de **0 fugas PII**, bloqueos de ataques y fallos en silencio (*Pattern Loops* / *Context Drift*).
 - **Tarjetas KPI completas:** Precisión (%), Consistencia (%), Tasa de Error (%), Latencia Promedio / p50 / p95, TTFT, Latencia por Token (ms/tok), RAM Pico, CPU Promedio y Costo Acumulado API (USD).
 - **Visualizaciones analíticas:** latencia por tipo de span OpenInference con aviso automático del porcentaje de cuello de botella, distribución de uso de herramientas, errores técnicos vs. de negocio por escenario y *Token Throughput*.
-- **Explorador y Simulador IE7:** cascada de latencia (*waterfall*) por `trace_id`, tabla de anomalías exportable a CSV y **Simulador Interactivo de Escalabilidad y Ahorro** (*Caching Semántico* $\ge 96\%$ + *Model Routing*).
+- **Explorador y Simulador IE7:** cascada de latencia (*waterfall*) por `trace_id`, tabla de anomalías exportable a CSV y **Simulador Interactivo de Escalabilidad y Ahorro** (*Caching Semántico* ≥ 96% + *Model Routing*).
 
 **Esquema esperado en `logs/ara_traces.jsonl`:** `timestamp`, `session_id`, `trace_id`, `span_id`, `parent_span_id`, `span_type` (`Tool Span` / `Retriever Span` / `LLM Span`), `name`, `scenario`, `pedido_id`, `expected_action`, `action`, `status`, `error_type`, `total_latency_ms`, `ttft_ms`, `latency_per_token_ms`, `tokens_in`, `tokens_out`, `cost_usd`, `ram_mb`, `cpu_pct`, `silent_failure`, `security_flag`.
 
@@ -256,14 +258,14 @@ Ejecución verificada en entorno virtual local (`Python 3.12.7`, `pytest 9.2.0`)
 | PowerShell bloquea `.\.venv\Scripts\activate` | Política de ejecución restringida en Windows | Ejecutar antes: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` |
 | `dashboard.py` advierte que falta `logs/ara_traces.jsonl` | Aún no se ha ejecutado el benchmark de variabilidad | Ejecutar `python tests/benchmark_variabilidad.py` o indicar una ruta JSONL válida en el panel izquierdo |
 | Alerta `DATA POISONING` en el dashboard | `data/politicas.md` cambió sin actualizar su firma auditada | Revisar cambios con `git diff data/politicas.md`; si son legítimos, ejecutar `python -c "from agent.security import register_policies_hash; print(register_policies_hash())"` |
-| Error de API al ejecutar `app.py` | Clave faltante o placeholder en `.env` | Verificar que `.env` contenga `GOOGLE_API_KEY=AIza...` sin comillas ni espacios |
+| Error de API al ejecutar `app.py` | Clave faltante o placeholder en `.env` | Verificar que `.env` contenga `GOOGLE_API_KEY=<tu_clave_real>` sin comillas ni espacios |
 
 ---
 
 ## 12. Declaración de Uso Ético de IA y Referencias (APA 7ª ed.)
 
 ### Declaración de Uso Ético de Inteligencia Artificial
-En cumplimiento de los lineamientos institucionales de Duoc UC ([https://bibliotecas.duoc.cl/ia](https://bibliotecas.duoc.cl/ia)), se transparenta el uso de herramientas de IA durante el proyecto:
+En cumplimiento de los lineamientos institucionales de Duoc UC (https://bibliotecas.duoc.cl/ia), se transparenta el uso de herramientas de IA durante el proyecto:
 
 | Herramienta | Aplicación Específica | Validación y Control del Equipo |
 | :--- | :--- | :--- |
@@ -271,12 +273,14 @@ En cumplimiento de los lineamientos institucionales de Duoc UC ([https://bibliot
 | **Google Gemini (Asistente)** | Apoyo en estructuración de código base (`dashboard.py`, pruebas unitarias `pytest`), diagramación Mermaid y formato APA 7ª edición. | Todo el código fue ejecutado, depurado y validado localmente (`17/17 PASSED`). Las conclusiones, justificaciones técnicas y reflexiones individuales del informe fueron redactadas íntegramente por los estudiantes **sin apoyo de IA**. |
 
 ### Referencias (Norma APA 7ª edición)
-- Arize AI. (2024). *OpenInference Semantic Conventions for LLM Observability*. GitHub. [https://github.com/Arize-ai/openinference](https://github.com/Arize-ai/openinference)
-- Biblioteca del Congreso Nacional de Chile. (2024). *Ley N° 21.719: Regula la protección y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales* (modifica Ley N° 19.628). [https://www.bcn.cl/leychile](https://www.bcn.cl/leychile)
-- Google. (2024). *Gemini API Documentation*. Google AI for Developers. [https://ai.google.dev/docs](https://ai.google.dev/docs)
-- Google. (2024). *Our AI Principles*. Google AI. [https://ai.google/responsibility/principles/](https://ai.google/responsibility/principles/)
-- Google. (2026). *Gemini* [Modelo de lenguaje grande]. [https://gemini.google.com/](https://gemini.google.com/)
-- LangChain. (2024). *Agents and Tool Calling Documentation*. [https://python.langchain.com/docs/](https://python.langchain.com/docs/)
-- OWASP Foundation. (2025). *OWASP Top 10 for Large Language Model Applications (v2025)*. [https://owasp.org/www-project-top-10-for-large-language-models/](https://owasp.org/www-project-top-10-for-large-language-models/)
+- Arize AI. (2024). *OpenInference semantic conventions for LLM observability*. GitHub. https://github.com/Arize-ai/openinference
+- Biblioteca del Congreso Nacional de Chile. (2024). *Ley N° 21.719: Regula la protección y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales* (modifica Ley N° 19.628). https://www.bcn.cl/leychile
+- Duoc UC. (2025). *Guía para el uso ético y citación de inteligencia artificial*. Bibliotecas Duoc UC. https://bibliotecas.duoc.cl/ia
+- Google. (2024a). *Gemini API documentation*. Google AI for Developers. https://ai.google.dev/docs
+- Google. (2024b). *Our AI principles*. Google AI. https://ai.google/responsibility/principles/
+- Google. (2026). *Gemini* [Modelo de lenguaje grande]. https://gemini.google.com/
+- LangChain. (2024). *Agents and tool calling documentation*. https://python.langchain.com/docs/
+- OWASP Foundation. (2025). *OWASP Top 10 for large language model applications (v2025)*. https://owasp.org/www-project-top-10-for-large-language-models/
 - Parlamento Europeo y Consejo de la Unión Europea. (2024). *Reglamento (UE) 2024/1689 (Ley de Inteligencia Artificial — EU AI Act), Artículo 14: Supervisión humana*. Diario Oficial de la Unión Europea.
-- Streamlit. (2024). *Streamlit Documentation*. [https://docs.streamlit.io/](https://docs.streamlit.io/)
+- Streamlit. (2024). *Streamlit documentation*. https://docs.streamlit.io/
+
